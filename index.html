@@ -375,14 +375,11 @@
       const emojiEl = document.getElementById("emoji");
       const hintEl = document.getElementById("hint");
 
-      imgEl.style.display = "none";
-      emojiEl.style.display = "block";
-      hintEl.style.display = "block";
+      emojiEl.style.display = "none";
+      hintEl.style.display = "none";
 
       imgEl.onload = () => {
         imgEl.style.display = "block";
-        emojiEl.style.display = "none";
-        hintEl.style.display = "none";
       };
       imgEl.onerror = () => {
         imgEl.style.display = "none";

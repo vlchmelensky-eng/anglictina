@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Můj den v angličtině</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #181a1f;
+      color: #f1f3f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 14px;
+    }
+    .app {
+      width: 100%;
+      max-width: 480px;
+      background: #23272f;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      user-select: none;
+    }
+
+    /* Záložky částí dne */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .tab-btn {
+      background: #2d333d;
+      color: #adb5bd;
+      border: 1px solid #383f4b;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #3b82f6;
+      color: #ffffff;
+      border-color: #3b82f6;
+    }
+    .tab-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Horní lišta s počítadlem a režimem zkoušení */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      color: #adb5bd;
+      margin-bottom: 12px;
+    }
+    .quiz-toggle {
+      background: #2d333d;
+      color: #d1d5db;
+      border: 1px solid #4b5563;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .quiz-toggle.on {
+      background: #d97706;
+      border-color: #f59e0b;
+      color: #ffffff;
+    }
+
+    /* Obrázek scény (klikací) */
+    .scene-box {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #2d333d;
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 16px;
+      margin-bottom: 14px;
+      border: 2px solid #383f4b;
+      position: relative;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.08s ease;
+    }
+    .scene-box:active {
+      transform: scale(0.99);
+    }
+    .scene-box.speaking {
+      border-color: #3b82f6;
+    }
+    .scene-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      position: absolute;
+      inset: 0;
+      display: none;
+    }
+    .sound-badge {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      background: rgba(24, 26, 31, 0.72);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 13px;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .placeholder-emoji {
+      font-size: 54px;
+      margin-bottom: 8px;
+    }
+    .placeholder-hint {
+      font-size: 14px;
+      color: #ced4da;
+      max-width: 85%;
+    }
+
+    /* Tlačítka pro zvuk */
+    .audio-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-play {
+      background: #3b82f6;
+      color: white;
+    }
+    .btn-play:hover { background: #2563eb; }
+    .btn-slow {
+      background: #374151;
+      color: #f3f4f6;
+    }
+    .btn-slow:hover { background: #4b5563; }
+
+    /* Textová karta (angličtina + výslovnost) */
+    .card-text {
+      background: #1c1f26;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+      text-align: center;
+      min-height: 92px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      cursor: pointer;
+      border: 1px solid #2d333d;
+    }
+    .en-sentence {
+      font-size: 23px;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0 0 6px 0;
+    }
+    .phonetic {
+      font-size: 16px;
+      color: #93c5fd;
+      margin: 0;
+    }
+    .hidden-prompt {
+      font-size: 15px;
+      color: #9ca3af;
+      display: none;
+    }
+    .card-text.masked .en-sentence,
+    .card-text.masked .phonetic {
+      display: none;
+    }
+    .card-text.masked .hidden-prompt {
+      display: block;
+    }
+
+    /* Český překlad pro kontrolu */
+    .cz-box {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .btn-cz {
+      background: transparent;
+      border: 1px dashed #4b5563;
+      color: #9ca3af;
+      font-size: 14px;
+      padding: 8px 14px;
+      width: 100%;
+    }
+    .cz-text {
+      margin-top: 8px;
+      font-size: 16px;
+      color: #d1d5db;
+      display: none;
+    }
+    .cz-text.visible { display: block; }
+
+    /* Navigace */
+    .nav-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn-nav {
+      background: #2d333d;
+      color: #e5e7eb;
+    }
+    .btn-nav:hover { background: #3b4250; }
+
+    /* Drobná nápověda kláves pro PC */
+    .shortcuts {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: #6b7280;
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="appContainer">
+    <div class="tabs" id="tabsBar"></div>
+
+    <div class="top-bar">
+      <span id="counter">1 / 8</span>
+      <button class="quiz-toggle" id="quizBtn" onclick="toggleQuizMode()">🎯 Zkoušení: VYP</button>
+    </div>
+
+    <div class="scene-box" id="sceneBox" title="Klikni pro přehrání zvuku">
+      <div class="placeholder-emoji" id="emoji">🌅</div>
+      <div class="placeholder-hint" id="hint">Otevíráš oči, začíná nový den.</div>
+      <img id="sceneImg" alt="Scéna" />
+      <span class="sound-badge">🔊</span>
+    </div>
+
+    <div class="audio-row">
+      <button class="btn-play" onclick="speak(1.0)">🔊 Poslechnout</button>
+      <button class="btn-slow" onclick="speak(0.5)">🐢 Pomalu</button>
+    </div>
+
+    <div class="card-text" id="cardTextBox" onclick="revealCardText()">
+      <p class="en-sentence" id="enText">Good morning.</p>
+      <p class="phonetic" id="phoneticText">gud mórning</p>
+      <div class="hidden-prompt">👀 Zkus si větu říct sám… pak klikni pro kontrolu</div>
+    </div>
+
+    <div class="cz-box">
+      <button class="btn-cz" onclick="toggleCz()">👁️ Český význam (jen pro jistotu)</button>
+      <div class="cz-text" id="czText">Dobré ráno.</div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn-nav" onclick="prevCard()">← Předchozí</button>
+      <button class="btn-nav" onclick="nextCard()">Další →</button>
+    </div>
+
+    <div class="shortcuts">
+      Klávesy: ← → listování · Mezerník zvuk · P pomalu · Enter kontrola
+    </div>
+  </div>
+
+  <script>
+    // Přehled částí dne – později stačí jen odkomentovat nebo přidat další blok
+    const decks = [
+      {
+        id: "rano",
+        title: "🌅 Ráno",
+        cards: [
+          { en: "Good morning.", phonetic: "gud mórning", hint: "Otevíráš oči, začíná nový den.", cz: "Dobré ráno.", emoji: "🌅", img: "obrazky/01.jpg" },
+          { en: "I get up early.", phonetic: "aj get ap rli", hint: "Ještě tma, všichni spí a ty už jdeš na nohy.", cz: "Vstávám brzy.", emoji: "⏰", img: "obrazky/02.jpg" },
+          { en: "I get up at four in the morning.", phonetic: "aj get ap et fór in d mórning", hint: "Tma venku, displej ukazuje 4:00.", cz: "Ráno vstávám ve 4 hodiny.", emoji: "🕓", img: "obrazky/03.jpg" },
+          { en: "Get out of bed.", phonetic: "get aut ov bed", hint: "Nohy jdou na zem a zvedáš se.", cz: "Vstát z postele.", emoji: "🛏️", img: "obrazky/04.jpg" },
+          { en: "I go to the toilet.", phonetic: "aj gou tu d tojlet", hint: "První kroky po domě.", cz: "Jdu na toaletu.", emoji: "🚽", img: "obrazky/05.jpg" },
+          { en: "I go to the kitchen.", phonetic: "aj gou tu d kičn", hint: "Vcházíš do kuchyně.", cz: "Jdu do kuchyně.", emoji: "🏠", img: "obrazky/06.jpg" },
+          { en: "Make coffee.", phonetic: "mejk kofi", hint: "Konvice, hrnek, příprava.", cz: "Uvařit kafe.", emoji: "🫖", img: "obrazky/07.jpg" },
+          { en: "Drink coffee.", phonetic: "drink kofi", hint: "Držíš teplý hrnek, napiješ se.", cz: "Vypít kafe.", emoji: "☕", img: "obrazky/08.jpg" }
+        ]
+      },
+      {
+        id: "koupelna",
+        title: "🚿 Koupelna (připravíme)",
+        cards: []
+      },
+      {
+        id: "odchod",
+        title: "🚗 Odchod (připravíme)",
+        cards: []
+      }
+    ];
+
+    let activeDeckIndex = 0;
+    let current = 0;
+    let quizMode = false;
+    let isRevealed = false;
+    const synth = window.speechSynthesis;
+
+    function getActiveCards() {
+      return decks[activeDeckIndex].cards;
+    }
+
+    function renderTabs() {
+      const tabsBar = document.getElementById("tabsBar");
+      tabsBar.innerHTML = "";
+      decks.forEach((deck, index) => {
+        const btn = document.createElement("button");
+        btn.className = "tab-btn" + (index === activeDeckIndex ? " active" : "");
+        btn.textContent = deck.title;
+        if (deck.cards.length === 0) {
+          btn.disabled = true;
+        } else {
+          btn.onclick = () => {
+            activeDeckIndex = index;
+            current = 0;
+            renderTabs();
+            renderCard();
+          };
+        }
+        tabsBar.appendChild(btn);
+      });
+    }
+
+    function renderCard() {
+      const cards = getActiveCards();
+      const card = cards[current];
+      isRevealed = false;
+
+      document.getElementById("counter").textContent = `${current + 1} / ${cards.length}`;
+      document.getElementById("enText").textContent = card.en;
+      document.getElementById("phoneticText").textContent = card.phonetic;
+      document.getElementById("hint").textContent = card.hint;
+      document.getElementById("emoji").textContent = card.emoji;
+      document.getElementById("czText").textContent = card.cz;
+      document.getElementById("czText").classList.remove("visible");
+
+      const textBox = document.getElementById("cardTextBox");
+      textBox.classList.toggle("masked", quizMode && !isRevealed);
+
+      const imgEl = document.getElementById("sceneImg");
+      const emojiEl = document.getElementById("emoji");
+      const hintEl = document.getElementById("hint");
+
+      imgEl.style.display = "none";
+      emojiEl.style.display = "block";
+      hintEl.style.display = "block";
+
+      imgEl.onload = () => {
+        imgEl.style.display = "block";
+        emojiEl.style.display = "none";
+        hintEl.style.display = "none";
+      };
+      imgEl.onerror = () => {
+        imgEl.style.display = "none";
+        emojiEl.style.display = "block";
+        hintEl.style.display = "block";
+      };
+      imgEl.src = card.img;
+    }
+
+    function speak(rate) {
+      const cards = getActiveCards();
+      synth.cancel();
+      let textToSpeak = cards[current].en;
+      if (rate < 1.0) {
+        textToSpeak = textToSpeak.replace(/ /g, ", ");
+      }
+      const utterance = new SpeechSynthesisUtterance(textToSpeak);
+      utterance.lang = "en-US";
+      utterance.rate = rate;
+
+      const sceneBox = document.getElementById("sceneBox");
+      utterance.onstart = () => sceneBox.classList.add("speaking");
+      utterance.onend = () => sceneBox.classList.remove("speaking");
+      utterance.onerror = () => sceneBox.classList.remove("speaking");
+
+      synth.speak(utterance);
+    }
+
+    function toggleQuizMode() {
+      quizMode = !quizMode;
+      const btn = document.getElementById("quizBtn");
+      btn.textContent = quizMode ? "🎯 Zkoušení: ZAP" : "🎯 Zkoušení: VYP";
+      btn.classList.toggle("on", quizMode);
+      renderCard();
+    }
+
+    function revealCardText() {
+      if (quizMode && !isRevealed) {
+        isRevealed = true;
+        document.getElementById("cardTextBox").classList.remove("masked");
+      }
+    }
+
+    function toggleCz() {
+      document.getElementById("czText").classList.toggle("visible");
+    }
+
+    function nextCard() {
+      const cards = getActiveCards();
+      current = (current + 1) % cards.length;
+      renderCard();
+    }
+
+    function prevCard() {
+      const cards = getActiveCards();
+      current = (current - 1 + cards.length) % cards.length;
+      renderCard();
+    }
+
+    // Kliknutí na obrázek přehraje zvuk (ošetřeno, aby se nespustilo při swipu)
+    let touchStartX = 0;
+    let touchEndX = 0;
+    let wasSwipe = false;
+
+    const appEl = document.getElementById("appContainer");
+    const sceneEl = document.getElementById("sceneBox");
+
+    appEl.addEventListener("touchstart", (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+      wasSwipe = false;
+    }, { passive: true });
+
+    appEl.addEventListener("touchend", (e) => {
+      touchEndX = e.changedTouches[0].screenX;
+      const diff = touchEndX - touchStartX;
+      if (Math.abs(diff) > 55) {
+        wasSwipe = true;
+        if (diff < 0) nextCard();
+        else prevCard();
+      }
+    }, { passive: true });
+
+    sceneEl.addEventListener("click", () => {
+      if (!wasSwipe) speak(1.0);
+    });
+
+    // Ovládání z klávesnice na PC
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "ArrowRight") {
+        e.preventDefault();
+        nextCard();
+      } else if (e.code === "ArrowLeft") {
+        e.preventDefault();
+        prevCard();
+      } else if (e.code === "Space") {
+        e.preventDefault();
+        speak(1.0);
+      } else if (e.code === "KeyP") {
+        e.preventDefault();
+        speak(0.5);
+      } else if (e.code === "Enter") {
+        e.preventDefault();
+        revealCardText();
+      }
+    });
+
+    renderTabs();
+    renderCard();
+  </script>
+</body>
+</html>

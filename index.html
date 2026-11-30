@@ -1,9 +1,12 @@
 <!DOCTYPE html>
-<html lang="cs">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Můj den v angličtině</title>
+  <meta name="theme-color" content="#181a1f" />
+  <title>My Day in English</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon.png" />
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -51,27 +54,30 @@
       color: #ffffff;
       border-color: #3b82f6;
     }
-    .tab-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
 
-    /* Horní lišta s počítadlem a režimem zkoušení */
+    /* Horní lišta s počítadlem, jazykem rozhraní a režimem zkoušení */
     .top-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       font-size: 14px;
       color: #adb5bd;
       margin-bottom: 12px;
     }
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .lang-toggle,
     .quiz-toggle {
       background: #2d333d;
       color: #d1d5db;
       border: 1px solid #4b5563;
       border-radius: 999px;
-      padding: 5px 12px;
-      font-size: 13px;
+      padding: 5px 11px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
     }
@@ -129,11 +135,13 @@
     .placeholder-emoji {
       font-size: 54px;
       margin-bottom: 8px;
+      display: none;
     }
     .placeholder-hint {
       font-size: 14px;
       color: #ced4da;
       max-width: 85%;
+      display: none;
     }
 
     /* Tlačítka pro zvuk */
@@ -250,48 +258,79 @@
 
     <div class="top-bar">
       <span id="counter">1 / 8</span>
-      <button class="quiz-toggle" id="quizBtn" onclick="toggleQuizMode()">🎯 Zkoušení: VYP</button>
+      <div class="top-controls">
+        <button class="lang-toggle" id="langBtn" onclick="toggleUiLang()">🇬🇧 EN</button>
+        <button class="quiz-toggle" id="quizBtn" onclick="toggleQuizMode()">🎯 Quiz: OFF</button>
+      </div>
     </div>
 
-    <div class="scene-box" id="sceneBox" title="Klikni pro přehrání zvuku">
+    <div class="scene-box" id="sceneBox">
       <div class="placeholder-emoji" id="emoji">🌅</div>
       <div class="placeholder-hint" id="hint">Otevíráš oči, začíná nový den.</div>
-      <img id="sceneImg" alt="Scéna" />
+      <img id="sceneImg" alt="Scene" />
       <span class="sound-badge">🔊</span>
     </div>
 
     <div class="audio-row">
-      <button class="btn-play" onclick="speak(1.0)">🔊 Poslechnout</button>
-      <button class="btn-slow" onclick="speak(0.5)">🐢 Pomalu</button>
+      <button class="btn-play" id="btnPlay" onclick="speak(1.0)">🔊 Listen</button>
+      <button class="btn-slow" id="btnSlow" onclick="speak(0.5)">🐢 Slow</button>
     </div>
 
     <div class="card-text" id="cardTextBox" onclick="revealCardText()">
       <p class="en-sentence" id="enText">Good morning.</p>
       <p class="phonetic" id="phoneticText">gud mórning</p>
-      <div class="hidden-prompt">👀 Zkus si větu říct sám… pak klikni pro kontrolu</div>
+      <div class="hidden-prompt" id="hiddenPrompt">👀 Try saying it first… tap to reveal</div>
     </div>
 
     <div class="cz-box">
-      <button class="btn-cz" onclick="toggleCz()">👁️ Český význam (jen pro jistotu)</button>
+      <button class="btn-cz" id="btnCz" onclick="toggleCz()">👁️ Czech meaning</button>
       <div class="cz-text" id="czText">Dobré ráno.</div>
     </div>
 
     <div class="nav-row">
-      <button class="btn-nav" onclick="prevCard()">← Předchozí</button>
-      <button class="btn-nav" onclick="nextCard()">Další →</button>
+      <button class="btn-nav" id="btnPrev" onclick="prevCard()">← Previous</button>
+      <button class="btn-nav" id="btnNext" onclick="nextCard()">Next →</button>
     </div>
 
-    <div class="shortcuts">
-      Klávesy: ← → listování · Mezerník zvuk · P pomalu · Enter kontrola
+    <div class="shortcuts" id="shortcutsHint">
+      Keys: ← → navigate · Space audio · P slow · Enter reveal
     </div>
   </div>
 
   <script>
-    // Přehled částí dne – později stačí jen odkomentovat nebo přidat další blok
+    const uiStrings = {
+      en: {
+        langBtn: "🇬🇧 EN",
+        quizOff: "🎯 Quiz: OFF",
+        quizOn: "🎯 Quiz: ON",
+        play: "🔊 Listen",
+        slow: "🐢 Slow",
+        hiddenPrompt: "👀 Try saying it first… tap to reveal",
+        czBtn: "👁️ Czech meaning",
+        prev: "← Previous",
+        next: "Next →",
+        sceneTitle: "Tap to listen",
+        shortcuts: "Keys: ← → navigate · Space audio · P slow · Enter reveal"
+      },
+      cz: {
+        langBtn: "🇨🇿 CZ",
+        quizOff: "🎯 Zkoušení: VYP",
+        quizOn: "🎯 Zkoušení: ZAP",
+        play: "🔊 Poslechnout",
+        slow: "🐢 Pomalu",
+        hiddenPrompt: "👀 Zkus si větu říct sám… pak klikni pro kontrolu",
+        czBtn: "👁️ Český význam",
+        prev: "← Předchozí",
+        next: "Další →",
+        sceneTitle: "Klikni pro přehrání zvuku",
+        shortcuts: "Klávesy: ← → listování · Mezerník zvuk · P pomalu · Enter kontrola"
+      }
+    };
+
     const decks = [
       {
         id: "rano",
-        title: "🌅 Ráno",
+        title: { en: "🌅 Morning", cz: "🌅 Ráno" },
         cards: [
           { en: "Good morning.", phonetic: "gud mórning", hint: "Otevíráš oči, začíná nový den.", cz: "Dobré ráno.", emoji: "🌅", img: "obrazky/01.jpg" },
           { en: "I get up early.", phonetic: "aj get ap rli", hint: "Ještě tma, všichni spí a ty už jdeš na nohy.", cz: "Vstávám brzy.", emoji: "⏰", img: "obrazky/02.jpg" },
@@ -305,7 +344,7 @@
       },
       {
         id: "koupelna",
-        title: "🚿 Koupelna",
+        title: { en: "🚿 Bathroom", cz: "🚿 Koupelna" },
         cards: [
           { en: "I go to the bathroom.", phonetic: "aj gou tu d báfrúm", hint: "Vcházíš do koupelny.", cz: "Jdu do koupelny.", emoji: "🚿", img: "obrazky/09.jpg" },
           { en: "I wash my face.", phonetic: "aj woš maj fejs", hint: "Opláchneš si obličej studenou vodou.", cz: "Umyju si obličej.", emoji: "💧", img: "obrazky/10.jpg" },
@@ -319,11 +358,21 @@
       },
       {
         id: "odchod",
-        title: "🚗 Odchod (připravíme)",
-        cards: []
+        title: { en: "🚗 Leaving Home", cz: "🚗 Odchod" },
+        cards: [
+          { en: "I open the front door.", phonetic: "aj oupn d frant dór", hint: "Otevíráš vchodové dveře ven.", cz: "Otevřu vchodové dveře.", emoji: "🚪", img: "obrazky/17.jpg" },
+          { en: "I lock the door.", phonetic: "aj lok d dór", hint: "Zamykáš dům klíčem.", cz: "Zamknu dveře.", emoji: "🔒", img: "obrazky/18.jpg" },
+          { en: "I walk to my car.", phonetic: "aj wók tu maj kár", hint: "Jdeš po cestě k autu.", cz: "Jdu ke svému autu.", emoji: "🚶", img: "obrazky/19.jpg" },
+          { en: "I open the car door.", phonetic: "aj oupn d kár dór", hint: "Otevíráš dveře u řidiče.", cz: "Otevřu dveře od auta.", emoji: "🚘", img: "obrazky/20.jpg" },
+          { en: "I sit in the driver's seat.", phonetic: "aj sit in d drajvrs sít", hint: "Sedáš si za volant.", cz: "Sednu si na místo řidiče.", emoji: "💺", img: "obrazky/21.jpg" },
+          { en: "I put on my seatbelt.", phonetic: "aj put on maj sítbelt", hint: "Zapínáš bezpečnostní pás.", cz: "Zapnu si bezpečnostní pás.", emoji: "🦺", img: "obrazky/22.jpg" },
+          { en: "I start the engine.", phonetic: "aj stárt d endžin", hint: "Otáčíš klíčkem v zapalování.", cz: "Nastartuji motor.", emoji: "🔑", img: "obrazky/23.jpg" },
+          { en: "I drive to work.", phonetic: "aj drajv tu wrk", hint: "Vyjíždíš na silnici do práce.", cz: "Jedu do práce.", emoji: "🛣️", img: "obrazky/24.jpg" }
+        ]
       }
     ];
 
+    let uiLang = localStorage.getItem("englishAppLang") || "en";
     let activeDeckIndex = 0;
     let current = 0;
     let quizMode = false;
@@ -334,23 +383,41 @@
       return decks[activeDeckIndex].cards;
     }
 
+    function applyUiLanguage() {
+      const t = uiStrings[uiLang];
+      document.documentElement.lang = uiLang;
+      document.getElementById("langBtn").textContent = t.langBtn;
+      document.getElementById("quizBtn").textContent = quizMode ? t.quizOn : t.quizOff;
+      document.getElementById("btnPlay").textContent = t.play;
+      document.getElementById("btnSlow").textContent = t.slow;
+      document.getElementById("hiddenPrompt").textContent = t.hiddenPrompt;
+      document.getElementById("btnCz").textContent = t.czBtn;
+      document.getElementById("btnPrev").textContent = t.prev;
+      document.getElementById("btnNext").textContent = t.next;
+      document.getElementById("sceneBox").title = t.sceneTitle;
+      document.getElementById("shortcutsHint").textContent = t.shortcuts;
+      renderTabs();
+    }
+
+    function toggleUiLang() {
+      uiLang = uiLang === "en" ? "cz" : "en";
+      localStorage.setItem("englishAppLang", uiLang);
+      applyUiLanguage();
+    }
+
     function renderTabs() {
       const tabsBar = document.getElementById("tabsBar");
       tabsBar.innerHTML = "";
       decks.forEach((deck, index) => {
         const btn = document.createElement("button");
         btn.className = "tab-btn" + (index === activeDeckIndex ? " active" : "");
-        btn.textContent = deck.title;
-        if (deck.cards.length === 0) {
-          btn.disabled = true;
-        } else {
-          btn.onclick = () => {
-            activeDeckIndex = index;
-            current = 0;
-            renderTabs();
-            renderCard();
-          };
-        }
+        btn.textContent = deck.title[uiLang];
+        btn.onclick = () => {
+          activeDeckIndex = index;
+          current = 0;
+          renderTabs();
+          renderCard();
+        };
         tabsBar.appendChild(btn);
       });
     }
@@ -411,7 +478,8 @@
     function toggleQuizMode() {
       quizMode = !quizMode;
       const btn = document.getElementById("quizBtn");
-      btn.textContent = quizMode ? "🎯 Zkoušení: ZAP" : "🎯 Zkoušení: VYP";
+      const t = uiStrings[uiLang];
+      btn.textContent = quizMode ? t.quizOn : t.quizOff;
       btn.classList.toggle("on", quizMode);
       renderCard();
     }
@@ -439,7 +507,6 @@
       renderCard();
     }
 
-    // Kliknutí na obrázek přehraje zvuk (ošetřeno, aby se nespustilo při swipu)
     let touchStartX = 0;
     let touchEndX = 0;
     let wasSwipe = false;
@@ -466,7 +533,6 @@
       if (!wasSwipe) speak(1.0);
     });
 
-    // Ovládání z klávesnice na PC
     document.addEventListener("keydown", (e) => {
       if (e.code === "ArrowRight") {
         e.preventDefault();
@@ -486,7 +552,7 @@
       }
     });
 
-    renderTabs();
+    applyUiLanguage();
     renderCard();
   </script>
 </body>

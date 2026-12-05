@@ -611,15 +611,23 @@
       emojiEl.style.display = "none";
       hintEl.style.display = "none";
 
-      imgEl.onload = () => {
-        imgEl.style.display = "block";
-      };
-      imgEl.onerror = () => {
+      if (card.img) {
+        imgEl.onload = () => {
+          imgEl.style.display = "block";
+          emojiEl.style.display = "none";
+          hintEl.style.display = "none";
+        };
+        imgEl.onerror = () => {
+          imgEl.style.display = "none";
+          emojiEl.style.display = "block";
+        };
+        imgEl.src = card.img;
+      } else {
+        imgEl.removeAttribute("src");
         imgEl.style.display = "none";
         emojiEl.style.display = "block";
-        hintEl.style.display = "block";
-      };
-      imgEl.src = card.img;
+        hintEl.style.display = "none";
+      }
     }
 
     function speak(rate) {
